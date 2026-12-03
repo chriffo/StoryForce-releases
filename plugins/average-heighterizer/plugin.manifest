@@ -1,0 +1,11 @@
+format=2
+api=2
+id=average_heighterizer
+name=Average Heighterizer
+description=Gives the NPCs a director places at the AHZ scale a random height on a bell curve
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.scene,ui.widgets,ui.input,net.server,storage.local,clock.timer
+server_capabilities=npc.events,npc.style,actor.info,actor.roster,command.server,player.identity,net.clients,random.secure

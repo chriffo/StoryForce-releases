@@ -1,0 +1,11 @@
+format=2
+api=2
+id=instruments
+name=Instruments
+description=Learn instruments and play solo or share a MIDI score with an ensemble
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.scene,ui.widgets,net.server,clock.timer,storage.local,audio.voices,file.pick,prop.adjust,ui.input,ui.menu
+server_capabilities=net.clients,clock.monotonic,player.near,player.identity,config.operator,ability.define,actor.info,storage.player,actor.tag,anim.self,prop.show,fx.attach,game.events

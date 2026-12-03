@@ -1,0 +1,12 @@
+# Hello World: a first StoryForce plugin.
+format=2
+api=2
+id=hello_world
+name=Hello World
+description=A first plugin: a window with a Wave button that the server shares
+version=0.1.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.panel,net.server
+server_capabilities=net.clients,clock.monotonic

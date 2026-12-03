@@ -1,0 +1,11 @@
+format=2
+api=2
+id=animalinfluence_light
+name=Animal Influence and Force Light
+description=Adds two Force powers: Animal Influence to calm animals and Force Light
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.panel
+server_capabilities=config.operator,ability.define,actor.info,npc.mood,npc.possess,fx.attach,anim.cast,ui.chip

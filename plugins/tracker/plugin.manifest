@@ -1,0 +1,11 @@
+format=2
+api=2
+id=tracker
+name=Tracker
+description=Hunt hidden transmitters with a Transmitter Scanner that chirps faster as you close in
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.scene,ui.input,net.server,clock.timer,ui.hud,ui.sound,self.state,storage.local,ui.instrument,ui.widgets
+server_capabilities=net.clients,scene.data,trigger.cues,actor.info,actor.roster,player.identity,world.points,inventory.items,world.attachments,inventory.field,world.observation,clock.monotonic,prop.show

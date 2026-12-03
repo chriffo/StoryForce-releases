@@ -1,0 +1,11 @@
+format=2
+api=2
+id=pazaak_sabacc
+name=Pazaak and Classic Sabacc
+description=A card table for Pazaak and Classic Sabacc: two players, others can watch
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.menu,ui.scene,net.server
+server_capabilities=net.clients,random.secure,clock.monotonic,player.identity,storage.player

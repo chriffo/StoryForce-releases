@@ -1,0 +1,11 @@
+format=2
+api=2
+id=text_alerts
+name=Text Alerts
+description=Flags chat lines that mention words or names you choose, with a sound
+version=1.0.0
+protocol=1
+client=client.lua
+server=
+client_capabilities=ui.scene,ui.input,clock.timer,ui.sound,chat.read,chat.mark,ui.callout,storage.local,self.state,ui.widgets,self.focus,ui.attention
+server_capabilities=

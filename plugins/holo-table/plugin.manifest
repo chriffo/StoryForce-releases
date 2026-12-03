@@ -1,0 +1,11 @@
+format=2
+api=2
+id=holo_table
+name=Holo Table
+description=A shared tactical chart of any map to draw on, mark, slice by height and ping together
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.scene,ui.board,ui.input,ui.widgets,net.server,map.info,map.layout,map.catalog,self.position
+server_capabilities=net.clients,clock.monotonic,storage.player,player.origin,world.display,player.identity

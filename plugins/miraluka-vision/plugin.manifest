@@ -1,0 +1,11 @@
+format=2
+api=2
+id=miraluka_vision
+name=Miraluka Vision
+description=Shows the world on your screen the way a Miraluka sees it through the Force
+version=1.0.0
+protocol=1
+client=client.lua
+server=
+client_capabilities=ui.menu,ui.scene,storage.local,view.effects
+server_capabilities=

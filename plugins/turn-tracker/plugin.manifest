@@ -1,0 +1,11 @@
+format=2
+api=2
+id=turn_tracker
+name=Turn Tracker
+description=Keeps the turn order for a scene and shows whose turn it is
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.scene,net.server,ui.input,ui.entry,ui.widgets
+server_capabilities=net.clients,random.secure,actor.info,command.server,actor.tag,actor.roster,ui.notify,trigger.cues

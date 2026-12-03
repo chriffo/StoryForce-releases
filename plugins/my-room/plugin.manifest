@@ -1,0 +1,11 @@
+format=2
+api=2
+id=my_room
+name=My Room
+description=Your own private room on the Home Map: furnish it, name it, invite friends, share or hand it on
+version=1.0.0
+protocol=1
+client=client.lua
+server=server.lua
+client_capabilities=ui.scene,ui.input,ui.entry,ui.command,net.server,ui.tools
+server_capabilities=net.clients,command.server,actor.info,actor.identity,world.areas,world.instance,storage.server,ui.ask,ui.notify,clock.monotonic,clock.wall
