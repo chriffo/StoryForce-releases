@@ -38,6 +38,10 @@ The [Hello World example](examples/hello-world/) is a window with a **Wave** but
 tells the server, and the server tells everyone using the plugin who waved and how many waves
 there have been on this map.
 
+[Make your first StoryForce plugin](https://storyforce.fyi/docs/plugins/make-your-first-plugin/)
+on storyforce.fyi walks the same example in game: change its button, install it on a server and
+test it with a second player.
+
 ### 1. Pack it
 
 Put the files at the **root** of the zip. Zip the files, not the folder that holds them: a
