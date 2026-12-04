@@ -25,7 +25,7 @@ codes (`dsp_none`, `dsp_busy`, `dsp_denied`) and the server capability `world.di
 that existed changed meaning (*Presenting on a display*).
 
 **0.6.0 keeps protocol 3.** The saved tables moved to the game's one data store (`sf.data`,
-server capability `storage.player` in place of the retired `storage.boards`); the documents did
+server capability `storage.player`); the documents did
 not change (*Saved tables*). New: the answer codes `login`, `full` and `changed`, the `S` code
 `login` (`unavailable` now means the store could not be reached, no longer "not logged in"), and
 the rule that a `replace` overwrites only the version its requester was shown.
@@ -52,7 +52,7 @@ without it refuses the package.
 
 ## Board document (HBD2)
 
-The board format is the host's, specified in `codemp/game/sfp_board.h` and checked natively:
+The board format is the host's, and checked natively:
 
 ```text
 HBD2|<title>|<chart>|<objects>
@@ -86,7 +86,7 @@ An HBD2 document is what a table SHOWS (the canvas, a display); what it KEEPS is
 
 Since 0.7.0 every object keeps the chart it was drawn on (its **home**) and its row in that
 chart's board coordinates, so moving the view never changes the ink, only what of it shows. The
-format is the host's (`SFP_ParseBoardInk` / `SFP_FrameBoardInk`, `codemp/game/sfp_board.h`):
+format is the host's:
 
 ```text
 HBW1|<title>|<chart>|<labels>|<entries>
@@ -148,7 +148,7 @@ Aurebesh glyphs.
 
 Slot `n` (1..4) is the requester's account key `board.<n>` in `sf.data` (scope `account`,
 `who` = the requester's own peer, never anyone else's), its value the table's whole ink (HBW1)
-as a string. 0.5.0's slots (`sf_plugin_boards`) were moved into the same keys, as the same
+as a string. 0.5.0's slots were moved into the same keys, as the same
 strings, by the host's one-time upgrade, so they read exactly as before. The server validates
 every slot it reads with `sf.board_ink` (HBW1, or an older HBD2 / HBD1 board):
 
@@ -373,8 +373,7 @@ A **display** is a world screen a director placed (StoryForce's `/add display`).
 draws the board document it is given on that screen for every player in the display's room,
 with or without Holo Table, each player's own game drawing the chart. The server half reaches
 it through `world.display` (`sf.display_near`, `sf.display_show`, `sf.display_ping`,
-`sf.display_release` and the `display` event; the host's rules are in StoryForce's
-`docs/context/plugins.md`).
+`sf.display_release` and the `display` event).
 
 - `present 1` from an owner or editor (a viewer is answered `read_only`): the server calls
   `sf.display_near(peer)` for the **requester**, who is the message's sender and so the only
@@ -484,8 +483,7 @@ only at its `~` (a home is at most 78 characters), and every text loop is
 bounded by a short field (a request header, a name, a roster, a marks list, one row, up to 64
 characters of a name being cleaned). The ON THE TABLE list reads each row's type, colour and
 label with one bounded split per row; a stroke row is split into four fields only, so its points
-(up to 128 characters) are never walked. Measured with the core suite (`tests/plugins/
-board_contract.c` against a scratch copy of the runtime counting at 10-instruction granularity),
+(up to 128 characters) are never walked. Measured with the game's own tests (counting at 10-instruction granularity),
 worst case per event over every scenario, the largest being two full tables (48 maximal strokes
 each, 8 members, all sharing, 16 more windows in the lobby). The figures are 0.6.0's; 0.7.0
 replaced the one `board_rechart` with one `board_frame` and added, per content change, one

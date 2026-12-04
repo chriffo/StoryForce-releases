@@ -5,7 +5,7 @@ room area, furnished as you like, with a name and a door policy. Invite friends 
 make a friend a permanent room admin, or hand the room to another character. Version 1.0.0.
 
 This is StoryForce's former built-in "player rooms" (ESC > Player > My Room), rebuilt as a plugin
-on the instance set (`sfp_runtime.h`, THE INSTANCE SET). The server keeps the room area, the
+on the game's areas and instances. The server keeps the room area, the
 private copies and who is standing in which; this plugin decides everything about people: who
 owns a room, who may come in, invitations, admins, transfers, defaults.
 
@@ -113,7 +113,7 @@ is enough), or nothing for the player you are aiming at.
 
 Rooms are kept in the server database in this plugin's data store (`storage.server`, the
 `server` scope of `sf.data`), the room contents in the host's instance table. Room data from the
-former built-in rooms was not carried over. Rooms saved by 0.1.0 (`storage.records`) are moved
+former built-in rooms was not carried over. Rooms saved by 0.1.0 are moved
 into the data store by the server on its first start with the new build, in the layout 0.2.0
 reads and writes, so they carry on unchanged. `sf_plugin disable my_room` (or a reload) returns
 everyone inside a room to the world; nothing is lost but this session's invitations and offers.
@@ -161,8 +161,8 @@ epoch (a logout and a login, a character switch) or a lost login is a new sessio
 grant of the old one; the same three with a new name is a rename. When the plugin starts, the
 host replays every logged-in player to it, so a reload knows who is online.
 
-Its contract test, `tests/plugins/my_room.c`, runs the packed scripts in the real runtime
-against a fake host with the instance set's rules.
+Its contract test runs the packed scripts in the real runtime against a stand-in host with the
+same area and instance rules.
 
 ## Parity with the built-in player rooms
 
@@ -183,7 +183,7 @@ The reference is the built-in player rooms this replaces.
 | Deleting a character removes its admin rows and default (database triggers) | same, on the host's `character_deleted` event (a batch at a time, the rest at the next ticks) |
 | Create: enter the owned room of this area, default first; else create with the area's furnishings, status Invite, the area's name, first default in the same transaction | same (instance first, then the records in one batch; a failed batch deletes the new instance, and a VM lost between the two is repaired by the reconciliation after the next start) |
 | Owner rooms, holds and instances never drift apart (one SQL transaction) | the same in effect: holds and instances are checked against the records after each start, a few a second |
-| Enter refusals: engine, recovering, spectator / dead / downed, saber / Wander / vehicle / possession, no area, no access, contents, arrival blocked | same words, the recovering one included; the host still answers one word ("busy") for both state groups, split here by `actor_info`'s alive, so a downed player reads the second message (no part of the API can tell downed apart) |
+| Enter refusals: engine, recovering, spectator / dead / downed, saber / out of body / vehicle / possession, no area, no access, contents, arrival blocked | same words, the recovering one included; the host still answers one word ("busy") for both state groups, split here by `actor_info`'s alive, so a downed player reads the second message (no part of the API can tell downed apart) |
 | Leave, inside Use, blocked exit message | same; a blocked exit after a revocation is retried every second |
 | Lists mine / shared / visit with paging; the doorway's mixed list | same filters (one area, so no template argument); the doorway's list is three `sf.ask` lists |
 | Doorway: own room (create / enter / choose), Shared / Invited, Visit Another, empty-chooser notice | same, as `sf.ask` choice lists for everyone |

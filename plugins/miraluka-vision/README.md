@@ -90,13 +90,13 @@ plugin manager shows it as not allowed on this server.
 
 ## Requirements
 
-Client capability `view.effects` (StoryForce plugin host, `docs/context/plugins.md`), plus
+Client capability `view.effects`, plus
 `ui.menu` (the notices), `ui.scene` (the settings panel) and `storage.local` (the saved
 settings, through `sf.data`). A host without `view.effects` refuses the package as "unknown
 capability".
 
 The package carries its own art: `shaders/plugin_miraluka_vision.shader` and the textures under
-`models/plugins/miraluka_vision/` (written by `tools/plugins/gen_vision_art.py`). The game loads
+`models/plugins/miraluka_vision/`. The game loads
 them only while the plugin is enabled.
 
 The traced lines (Lines, World, Detail, Pulse) are the game's edge pass in the StoryForce

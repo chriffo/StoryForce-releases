@@ -114,7 +114,7 @@ Server: `npc.events` (`npc_spawned`), `npc.style` (`sf.npc_scale`, `sf.npc_scale
   but a vehicle's, at most 24); `switch <0|1>`. Client to server: `get`; `sync` `<on> <s|a> <mean> <spread> <min> <max>` then `<model>
   <mean> <spread> <min> <max>` per row, at most 24 (a malformed sync is refused whole).
 - A model name is a folder: 1..63 of `[a-z0-9_.-]`, not starting with `.`, no `..`
-  (`SFP_ValidNpcModel`'s rule for one segment), on both halves; ADD MODEL hands `sf.model_pick`
+  (the game's rule for one part of a model name), on both halves; ADD MODEL hands `sf.model_pick`
   the selected model only when it passes, `""` otherwise.
 - The file's value: `{v=4, on=, mode="simple"|"advanced", mean=, spread=, min=, max=, models={{m=,
   mean=, spread=, min=, max=}, ...}}`. The first 24 model rows are used and synced; further rows

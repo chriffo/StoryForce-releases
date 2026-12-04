@@ -6,8 +6,10 @@ and each player chooses which ones to run.
 
 This guidance is for **StoryForce 0.9**. It covers enough to write, pack, test, save data and
 share a plugin, with a complete example to start from:
-[`examples/hello-world/`](examples/hello-world/). More will follow. Every capability is listed
-in [plugin-capabilities.md](../plugin-capabilities.md), and the Lua of the official plugins is in
+[`examples/hello-world/`](examples/hello-world/). The [reference](reference/) has the rest:
+every call, every event, the window format, option strings, limits and package rules, each with
+its exact arguments, return values and refusal reasons. Every capability is listed in
+[plugin-capabilities.md](../plugin-capabilities.md), and the Lua of the official plugins is in
 [plugins](../plugins/).
 
 ## What a plugin is
@@ -108,17 +110,18 @@ server_capabilities=net.clients,clock.monotonic
 |---|---|
 | `format`, `api` | Always `2`. |
 | `id` | The plugin's permanent identity: 1 to 32 characters of `a-z`, `0-9` and `_`. Two packages with the same id in one folder are both refused. Never change it once people use your plugin. |
-| `name` | Shown to players: 1 to 60 plain characters. |
+| `name` | Shown to players: 1 to 60 printable ASCII characters, without `^`. |
 | `description` | Optional. One short sentence saying what the plugin is for, shown under its name: 1 to 96 plain characters, without `^`, `"` or `\`. |
-| `version` | Your version, such as `0.1.0`, up to 20 characters. Shown to players; the file's hash is what really identifies it. |
+| `version` | Your version, such as `0.1.0`: 1 to 20 printable ASCII characters, without `^`. Shown to players; the file's hash is what really identifies it. |
 | `protocol` | `1`. |
 | `client` | `client.lua`. |
 | `server` | `server.lua`, or nothing after the `=` for a plugin with no server half. A `server.lua` in the zip that the manifest does not declare refuses the package. |
-| `client_capabilities`, `server_capabilities` | What each half may do, comma-separated (see *Capabilities*). Either may be empty. |
+| `client_capabilities`, `server_capabilities` | What each half may do, separated by commas with no spaces (see *Capabilities*). Either may be empty, and `server_capabilities` must be empty when `server` is. |
 | `data_version` | Optional. The version of the way your plugin lays out its saved data, a whole number from 1 to 1000000; 1 when left out. See *Saving data*. |
 
 A plugin that signs in to a website (the `net.service` capability) has four more keys, which
-this guidance does not cover.
+this guidance does not cover. [Packages](reference/packages.md) has the full rules for the
+manifest, the package file and the art, sounds and models a package may carry.
 
 ## Scripts and events
 
@@ -137,7 +140,7 @@ return {
 | Event | When |
 |---|---|
 | `open()` | The player opened the plugin (OPEN in the manager, or `plugin open <id>`). |
-| `action(id)` | The player pressed a button in its window; `id` is the button's id. |
+| `action(id)` | The player pressed a button in its window; `id` is the button's id. A control in a custom window passes its value as a second argument. |
 | `close()` | The player closed its window. |
 | `message(payload)` | The server half sent a message. |
 | `session("up")` | With `net.server`: the connection to the server half is now live, so `sf.send` can reach it. |
@@ -153,7 +156,8 @@ return {
 | `shutdown()` | The server half is stopping, for example at a map change. |
 
 Either half may also get `migrate(from, to)` when the plugin's `data_version` has changed (see
-*Saving data*). Some capabilities add events of their own, listed with them below.
+*Saving data*). Many capabilities add events of their own: [Events](reference/events.md) lists
+all of them, for both halves, with their exact arguments.
 
 ### What the sandbox has
 
@@ -175,11 +179,16 @@ another script, so shared code is copied into both.
 
 Each event, and the script's first run, gets **100,000 Lua instructions**, a limited number of
 calls to the game (32 on the client, 64 on the server) and a time limit: **50 ms on the
-server**, 250 ms on the client, 20 ms for a `timer` or `key` event. Each half may use 4 MiB of
-memory. Saving data has its own allowance (see *Saving data*).
+server**; on the client 250 ms, but 50 ms for a `message` event and 20 ms for a `timer`, `key`,
+`chat` or `chat_click` event. A client `timer`, `key`, `chat` or `message` event that uses half
+its time or more counts as slow, and five slow events, each within 10 seconds of the one before,
+stop the client half. Each half may use 4 MiB of memory. Saving data has its own allowance (see
+*Saving data*). [Limits and budgets](reference/limits.md) has every limit.
 
-**Any error, or going past any limit, stops that half of the plugin.** A stopped half starts
-again on the next map load. A stopped client half also starts again when you replace the file,
+**Any error, or going past one of these limits, stops that half of the plugin.** Other limits,
+such as how often a call may run, make the call return a refusal such as `"rate"` or `"full"`
+instead. A stopped half starts again on the next map load. A stopped client half also starts
+again when the player turns it off and on in the manager, or turns on a replaced file,
 and the operator can restart a stopped server half at once with `sf_plugin enable <id>` or
 `sf_plugin reload`. Other plugins carry on. Keep server events short and do heavy work a little
 at a time from `tick()`.
@@ -222,14 +231,14 @@ characters, and no two buttons share an id. Text must be plain printable charact
 colour codes, and a panel line may not be empty (use `" "` for a blank line).
 
 **A window can only be opened because the player asked**: during `open` or `action`, or another
-event that comes straight from the player's own input, such as `command` (see `ui.command`
-below). From any other event, such as `message` or `timer`, the same call only refreshes a
+event that comes straight from the player's own input: `command` (see `ui.command` below),
+`chat_click` or `use`. From any other event, such as `message` or `timer`, the same call only refreshes a
 window that is already open, and returns `false` otherwise. A message from the server can never
 pop a window up.
 
-Richer windows, with their own layout, art and controls, use the `ui.scene` capability. They will
-be covered in a later part of this guidance; most of the official plugins in
-[plugins](../plugins/) use one.
+Richer windows, with their own layout, art and controls, use the `ui.scene` capability.
+[Custom windows](reference/windows.md) gives the whole format with worked examples; most of the
+official plugins in [plugins](../plugins/) use one.
 
 ## Capabilities
 
@@ -257,7 +266,8 @@ A few to start with:
 StoryForce 0.9 has 101 capabilities, for sounds, keys, chat, the scene's story variables, Force
 powers, NPCs, the director's tools and more. [plugin-capabilities.md](../plugin-capabilities.md)
 lists them all, with the words players see for each and the official plugins that use it, and
-the rules for combining them.
+the rules for combining them. The [reference](reference/#capabilities-the-calls-and-events-each-one-unlocks)
+lists the calls and events each one unlocks.
 
 ## Saving data
 
@@ -286,7 +296,8 @@ sf.data.next_id(name)                     --> storage.server only: 1, 2, 3 ... n
 - **Keys** are 1 to 48 characters of `a-z`, `0-9`, `_`, `.` and `-`, not starting with `.`.
 - **Values** are any Lua value except `nil`: text, numbers, `true`/`false` and tables of them,
   at most 16 KiB once saved, nested at most 8 deep, and no table with more than 256 named fields.
-  Text comes back exactly as it was saved.
+  Text comes back exactly as it was saved, and must be valid UTF-8 with no zero byte. A table
+  is a list or a set of named fields, never both.
 - **`opts`** is always the last argument. `who = peer` names the player for `"account"` and
   `"character"`, and is required there. `version = n` on `put` or `del` acts only if the saved
   version is exactly `n` (0: only if there is nothing yet), so two changes cannot overwrite each
@@ -296,7 +307,7 @@ sf.data.next_id(name)                     --> storage.server only: 1, 2, 3 ... n
 - **Every call can fail**, answering `nil` and a reason: `"none"` (no such key), `"login"` (the
   player is not logged in, or not playing a character of their own), `"stale"` (a `version` did
   not match), `"full"` (past the scope's limit), `"rate"`, `"corrupt"` (the saved value cannot be
-  read: write over it or delete it) and `"unavailable"`. **Never write over a key you could not
+  read: write over it or delete it) and `"unavailable"`. Only writes answer `"rate"`. **Never write over a key you could not
   read because it was `"unavailable"`**: the data is still there.
 - **Each event may make 48 reads** (`get`, `list`, `find`, `usage`) **and 8 writes** (`put`,
   `del`, `batch`, `next_id`); past either, the plugin stops. These do not count against the
@@ -356,18 +367,18 @@ mistakes, as the game words them:
 | *Package has no plugin.manifest at the archive root* | The files are inside a folder in the zip. Zip the files themselves. |
 | *Package has no client.lua at the archive root* | Every plugin needs a `client.lua`, even if it only returns `{}`. |
 | *Archive contains server.lua but the manifest does not declare it* | Add `server=server.lua` to the manifest, or leave `server.lua` out. |
-| *Invalid API 2 package manifest or role capabilities* | An unknown key or capability, a key given twice, or a capability listed for the wrong half (such as `net.clients` in `client_capabilities`). |
-| *Invalid manifest: require ... id, name, version and known capabilities* | A missing key, or an `id` with characters other than `a-z`, `0-9` and `_`. |
+| *Invalid API 2 package manifest or role capabilities* | A missing, unknown or repeated key, an unknown capability, a space in a capability list, or a capability listed for the wrong half (such as `net.clients` in `client_capabilities`). |
+| *Invalid manifest: require ... id, name, version and known capabilities* | An `id` that is empty or has characters other than `a-z`, `0-9` and `_`, or a `name` or `version` that is empty or uses `^`. |
 | *Unsupported package format*, *Unsupported plugin API* or *Unsupported plugin protocol* | `format` and `api` must be `2`, and `protocol` must be `1`. |
 | *description may use only plain printable ASCII, without ^, a double quote or a backslash* | As it says; also keep it to 96 characters. |
 | *data_version must be a whole number from 1 to 1000000* | As it says, with no sign or leading zero. |
-| *This package needs replacing with a newer version* | It names a capability StoryForce no longer has (see the end of [plugin-capabilities.md](../plugin-capabilities.md)). |
+| *This package needs replacing with a newer version* | It names a capability StoryForce 0.9 refuses outright. |
 | *... is not a regular file (symlink or special file)* | The zip tool marked the files oddly. If you build packages from your own Python script, add them from disk with `ZipFile.write`: `ZipFile.writestr` with a bare file name produces entries the game refuses. |
 
 A Lua syntax error stops that half when it starts and shows the line, such as
-*hello_world:45: '}' expected*.
+*hello_world:45: '}' expected*. [Packages](reference/packages.md) lists every refusal.
 
-**Package limits in 0.9:** the `.pk3` at most 16 MiB, at most 64 files, each at most 2 MiB
+**Package limits in 0.9:** the `.pk3` at most 16 MiB, at most 64 entries (folder entries included), each at most 2 MiB
 uncompressed and 24 MiB in all, and no file over 4 KiB compressed more than 100 to 1;
 `client.lua` at most 256 KiB, `server.lua` at most 64 KiB, `plugin.manifest` at most 4 KiB.
 Scripts are plain text, never compiled Lua. File names use `/`, never `\`, are at most 128

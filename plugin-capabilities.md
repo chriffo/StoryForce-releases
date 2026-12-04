@@ -9,8 +9,10 @@ a plugin on, the game lists every capability it asks for in the words below, and
 to that exact list. Calling something the manifest does not declare stops the plugin with
 *Capability not declared*, so declare only what you use: players read the whole list.
 
-[plugin-guidance](plugin-guidance/) shows how to write, pack and test a plugin, and
-[plugins](plugins/) holds the Lua of the official plugins, to see each capability in use.
+[plugin-guidance](plugin-guidance/) shows how to write, pack and test a plugin, its
+[reference](plugin-guidance/reference/#capabilities-the-calls-and-events-each-one-unlocks) lists
+the calls and events each capability unlocks, and [plugins](plugins/) holds the Lua of the
+official plugins, to see each capability in use.
 
 There are 48 client capabilities and 53 server capabilities. The official
 plugins use 68 of the 101; the rest are marked *None yet*.
@@ -137,24 +139,12 @@ A package that breaks one of these is refused before the player is asked anythin
 - `chat.mark` and `chat.edit` need `chat.read`.
 - `net.sendfile` needs `net.service`.
 - `net.service` cannot be combined with `net.server`, `media.playback`, `media.images` or
-  `file.pick`. It needs the `service_origin`, `service_name`, `service_auth` and `service_api`
-  keys. A plugin that uses it may have no server half, no `.` or `/` in its name, and no
+  `file.pick`. It needs four more manifest keys, which this guidance does not cover. A plugin
+  that uses it may have no server half, no `.` or `/` in its name, and no
   "StoryForce" in its name or its site's.
 - `world.instance` needs `world.areas`.
 - A capability listed for the wrong half, or a name the game does not know, is refused as
   *Invalid API 2 package manifest or role capabilities*.
-
-## Names that are no longer accepted
-
-A package that still names one of these is refused with *This package needs replacing with a
-newer version*:
-
-- `map.read` and `map.chart`, split by what each reveals into `map.info`, `map.layout`,
-  `map.file`, `self.view`, `self.position` and `view.render`.
-- `storage.presets`, `storage.boards`, `storage.account`, `storage.settings` and
-  `storage.records`, replaced by the data store: `storage.local` (this computer),
-  `storage.player` (the player's account and character) and `storage.server` (shared on the
-  server).
 
 ## By plugin
 

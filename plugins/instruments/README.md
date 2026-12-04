@@ -80,13 +80,11 @@ The relay sends up to four chunks to a listener per tick and shares the server e
 
 The flute, Growdi harmonique, Gungan drum, Quetarra, Xantha and both bagpipe poses are rebuilt from their procedural geometry. The Gungan drum uses 1,128 triangles on one surface and retains its original skin. The 856-triangle flute keeps all seven recessed finger holes. The Xantha uses 1,338 triangles and a separate shader for its green lens. The Quetarra retains its six strings and raised frets on a 1,378-triangle mesh. The bagpipes use the original skin on an optimized mesh with 1,176 triangles in the display pose and 1,304 in the playing pose. Every surface has a lit base pass. Lacquer and metal fittings use masked highlights when detail textures are enabled. The bagpipe hide and linen stay matte, the Nalargon's pipe holes have a chrome reflection, and the Xantha lens has a green glow.
 
-From the repository root, run `python3 tools/plugins/gen_instrument_models.py <instrument-pk3-folder>`, then `python3 tools/pack_plugin.py instruments`. The art generator requires NumPy, Pillow and Shapely.
-
 ## Sound source
 
 The packaged notes were rendered from [**GeneralUser GS v2.0.3**](https://www.schristiancollins.com/generaluser.php) by S. Christian Collins.
 
-To regenerate the samples, install `tinysoundfont==0.3.7` in a Python 3.10+ development environment (`pip install --no-deps` skips its optional `pyaudio`). From the repository root run `python3 tools/plugins/gen_instrument_sounds.py /path/to/GeneralUser_GS_v2.0.3--doc_r6.zip`, then `python3 tools/pack_plugin.py instruments`. The generator writes one WAV file per instrument plus the kit and their matching playback regions in `src/samples.lua`. The complete package, including the instrument models and animations, is about 13.3 MiB. The game loads the finished PK3 directly.
+The package holds one WAV file per instrument plus the kit, with their matching playback regions in `src/samples.lua`. The complete package, including the instrument models and animations, is about 13.3 MiB. The game loads the finished PK3 directly.
 
 ## 1.0.0
 

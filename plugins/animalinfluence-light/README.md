@@ -15,8 +15,8 @@ powers live entirely in the server half: a player who never installed the packag
 too. The client half is only a help window (**ESC -> + PLUGINS -> Animal Influence and Force
 Light -> Open**), which needs nothing from the server.
 
-**Icons.** Each power has its own icon in the package (`code/art/gen_atlas.py` draws
-`atlas.png`: a flame of light between two cupped hands for Force Light, a clawed paw under the
+**Icons.** Each power has its own icon in the package's
+`atlas.png` (a flame of light between two cupped hands for Force Light, a clawed paw under the
 brow of the mind for Animal Influence). A player who has the package installed sees it in the
 Force select bar, the active-powers row and on the MORE POWERS screen; everyone else sees the
 game's own light and beast icons. When a power is selected, the select bar's icon plays its own

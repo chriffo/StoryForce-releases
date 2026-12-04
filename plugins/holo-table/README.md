@@ -28,7 +28,7 @@ displays (an older one refuses the package). The message protocol is still 3 (on
 `present`, and one new message, `V`; see FORMAT.md).
 
 **0.6.0** keeps saved tables in the game's one plugin data store: the server capability
-**storage.player** replaces `storage.boards`, and it needs a StoryForce build with that store
+**storage.player** is what it declares for that, and it needs a StoryForce build with that store
 (an older one refuses the package; a newer one refuses 0.5.0). The tables 0.5.0 saved are moved
 across by the server once, on its first start with the new build, and load as before. Saving
 over a slot now replaces only the table you were shown: if it changed in the meantime (you,
@@ -192,13 +192,13 @@ window but keeps your seat (sharing stops); reopening puts you back at the table
 `vid_restart`, a disconnect or a map change ends your seat: if you were the last one there, the
 table and any unsaved ink go with it, so SAVE first.
 
-There is no 3D view any more: 0.3.0's relief was taken out of the plugin. The host's relief tool
-(`sf_pluginrelief.c`) stays in the game for other plugins.
+There is no 3D view any more: 0.3.0's relief was taken out of the plugin. The game's relief tool
+stays in the game for other plugins.
 
 ## What is stored
 
 Saved tables live in the server's database under your StoryForce account (the plugin data
-store, `sf_plugin_data`: account keys `board.1` to `board.4`), so you must be logged in to save
+store: account keys `board.1` to `board.4`), so you must be logged in to save
 or load. A saved table keeps its name, chart and every object, the ones off the view included;
 who was at it, roles, colours and positions are never saved. Tables saved by Holo Table 0.1.0
 to 0.6.0 still load. Live tables,
@@ -217,9 +217,8 @@ stays within it).
 ## Files
 
 - `src/board.lua` (shared helpers), `src/client.lua`, `src/server.lua`: bundled into the
-  package's `client.lua` and `server.lua` by `tools/pack_plugin.py holo-table`.
-- `art/atlas.png` and `art/atlas.txt`: the icons, made by `tools/plugins/gen_holo_art.py`.
+  package's `client.lua` and `server.lua` when the plugin is packed.
+- `art/atlas.png` and `art/atlas.txt`: the icons.
   Every icon carries a hover hint, and on a game whose renderer cannot show plugin art each icon
   falls back to a framed square, so the table still works.
 - [FORMAT.md](FORMAT.md): the board document, the network messages, limits and budgets.
-- `PLAN.md` (in the game's repository): what is built, what is tested where, and what comes next.

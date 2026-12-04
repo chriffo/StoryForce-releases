@@ -50,4 +50,4 @@ A hidden or missing parent goes quiet even if its transmitter is scrambled by a 
 
 ## Art
 
-The chip is `models/plugins/tracker/tracking_chip.md3` (from `tools/gfx/make_tracking_chip.py`), its origin on the mounting face. Its lens flashes red about every 1.4 seconds, a fixed cosmetic cadence: anyone nearby can see a chip, but only a tuned scanner hears it. The inventory icons in `atlas.png` come from `tools/plugins/gen_tracker_icons.py` and the chirps from `tools/plugins/gen_tracker_chirps.py`.
+The chip is `models/plugins/tracker/tracking_chip.md3`, its origin on the mounting face. Its lens flashes red about every 1.4 seconds, a fixed cosmetic cadence: anyone nearby can see a chip, but only a tuned scanner hears it.
