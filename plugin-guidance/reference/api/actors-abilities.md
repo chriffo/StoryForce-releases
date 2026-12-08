@@ -14,6 +14,7 @@ Every call on this page runs on the **server half** only.
 - [`actor.identity`: accounts, characters and holds](#actoridentity-accounts-characters-and-holds)
 - [`ability.define`: Force powers and skills](#abilitydefine-force-powers-and-skills)
 - [`fx.attach`: effects on bodies](#fxattach-effects-on-bodies)
+- [`actor.attach`: a model on a body](#actorattach-a-model-on-a-body)
 - [`anim.cast`: casting poses](#animcast-casting-poses)
 - [`combat.events`: watching combat](#combatevents-watching-combat)
 - [`combat.act`: heal, hurt, knock down, push](#combatact-heal-hurt-knock-down-push)
@@ -378,7 +379,7 @@ checks when that player types the command. A read: it needs no acting actor.
 | Argument | Type | Rules |
 |---|---|---|
 | `actor` | string | an actor handle |
-| `what` | string | one of the five tools below |
+| `what` | string | one of the words below |
 
 | `what` | The player may use |
 |---|---|
@@ -387,6 +388,7 @@ checks when that player types the command. A read: it needs no acting actor.
 | `"fade"` | `/fade` |
 | `"centersay"` | `/centersay` |
 | `"trigger"` | `/trigger` |
+| `"rules"` | **New in 0.9.1.** Retune [game rules](world.md#game-rules). A permission of rank alone, held by leadership admins unless the server's operator moved it; director mode plays no part. On 0.9 this word stops the plugin |
 
 **Returns:** `true`, or `false, reason`.
 
@@ -991,6 +993,62 @@ one event).
 ```lua
 sf.fx_burst(npc, "efx=ring_out color=a8e6b0 size=16")
 ```
+
+## `actor.attach`: a model on a body
+
+Capability `actor.attach`, server. **New in 0.9.1**; no official plugin uses it yet.
+
+Puts one model on a player's or NPC's body, where every player sees it, with or without the
+plugin: a carried crate, a lantern in a hand. Each plugin has one attachment per actor; attaching
+again replaces it.
+
+It is the plugin's own attachment, not part of the character: it is not in the player's saved
+gear, cannot be edited or removed with the game's attach commands, and is not written when a
+director saves the scene. It goes when the plugin detaches it, when the plugin stops, and when
+the actor leaves.
+
+To show a body *carrying* something, pair it with a pose: `sf.actor_cast(actor, "emote:hold2",
+600000)` ([`anim.cast`](#animcast-casting-poses)) holds an emote for up to ten minutes. A pose
+ends on a jump, a knockdown, another emote or death, so treat the pose as dressing and the
+attachment as the truth.
+
+### `sf.actor_attach(actor, model, placement)`
+
+**Side:** server · **Capability:** `actor.attach` · **Counts as a host call:** yes
+
+| Argument | Type | Rules |
+|---|---|---|
+| `actor` | string | an actor handle: a player or an NPC |
+| `model` | string | 1 to 63 characters of `A-Z a-z 0-9 _ - / .`, with no `..`. Either a full path such as `models/map_objects/factory/f_crate1.md3`, or the short form a character's gear uses: the path under `models/map_objects/` without the extension, such as `StoryForce/glowrod` |
+| `placement` | string | 1 to 95 characters: `<bone>,<x>,<y>,<z>,<pitch>,<yaw>,<roll>`, optionally followed by `,<scale>`, in the form [Props on a character](world.md#props-on-a-character) describes. Bone names such as `rhand`, `lhand`, `chest` and `head` work |
+
+The model must be one **every** player's game has: the base game's, StoryForce's own, or one in a
+pack the server makes clients load. Art inside your plugin's package is not there for players
+without the plugin.
+
+**Returns:** `true`, or `false, reason`.
+
+**Refusals:** `"none"` for a stale handle; `"invalid"` when the game does not take that model or
+placement; `"full"` when that body already carries 12 attachments or the server holds 128;
+`"unavailable"` on a game without it.
+
+**Errors:** *Capability not declared*, *Invalid actor handle*, *Invalid attachment model*,
+*Invalid attachment placement*.
+
+```lua
+sf.actor_attach(actor, "StoryForce/glowrod", "rhand,0,0,0,0,0,0")
+```
+
+### `sf.actor_detach(actor)`
+
+**Side:** server · **Capability:** `actor.attach` · **Counts as a host call:** yes
+
+Takes this plugin's attachment off that body.
+
+**Returns:** `true` when one was removed; `false` (alone, with no reason) when there was none or
+the handle is stale.
+
+**Errors:** *Capability not declared*, *Invalid actor handle*.
 
 ## `anim.cast`: casting poses
 

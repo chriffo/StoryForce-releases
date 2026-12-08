@@ -1,8 +1,9 @@
-# The world: story variables, triggers, areas, instances, show tools, boards, props and points
+# The world: story variables, triggers, areas, instances, show tools, boards, props, stamps, points and game rules
 
 The calls on this page let a plugin act on the shared world: the scene's story variables and
 trigger boxes, a director's show tools, private copies of an area, tactical boards, small props on
-a character, and points on the map. Everything here is for **StoryForce 0.9**.
+a character, saved props stamped into the world, points on the map, and the game's own rules.
+Everything here is for **StoryForce 0.9.1**; what 0.9 does not have is marked **New in 0.9.1**.
 
 **Contents**
 
@@ -15,8 +16,10 @@ a character, and points on the map. Everything here is for **StoryForce 0.9**.
 - [Boards](#boards) (`ui.board`, and the board text calls)
 - [Board text formats](#board-text-formats)
 - [Props on a character](#props-on-a-character) (`prop.adjust`, `prop.show`)
+- [Stamps](#stamps) (`world.stamps`)
 - [Points on the map](#points-on-the-map) (`world.points`, `world.attachments`, `world.observation`)
 - [The placement editor](#the-placement-editor) (`ui.scene`)
+- [Game rules](#game-rules) (`game.rules`)
 - [Every event on this page](#every-event-on-this-page)
 
 ## How to read this page
@@ -1186,6 +1189,179 @@ live session.
 |---|---|---|
 | `prop_dropped(peer, reason)` | `peer`: the player; `reason`: 1 to 16 of `a-z` and `_` | The game took your prop down. Words used: `death`, `spectator`, `character` (logged out, changed character or took a temporary one), `instance` (changed room), `intermission`, `gone` (disconnected); treat any other word as "taken down" too. Never sent after your own `sf.prop_hide`, when the player's session with your plugin ends, or when your plugin stops. |
 
+## Stamps
+
+Capability `world.stamps`, server. **New in 0.9.1**; no official plugin uses it yet.
+
+A **stamp** is a saved prop that a plugin puts into the public world. A saved prop is what a
+director makes and saves in the game's Props panel: one model, effect, light or sound, or a set
+of up to 32 of them. So a plugin can hand out anything a director can build: the director builds
+it, saves it, and gives the plugin its file name.
+
+The point of a stamp is that **the plugin decides who may place it**. These calls are not tied to
+the acting player and make no rank check, so a plugin can let a player with no director rank,
+and without the plugin installed, put something down. With a Use prompt for every player
+([`sf.use_point_set`](ui.md#use-points)) and a model on the body
+([`sf.actor_attach`](actors-abilities.md#actorattach-a-model-on-a-body)), that makes "pick it up,
+carry it, put it down".
+
+What a stamp is, and is not:
+
+- Its pieces are real placed things: they appear in the director's Manage list and count against
+  the map's limits for each type. A director may remove them by hand; a stamp with none of its
+  pieces left drops out of `sf.stamps()`.
+- It is **not scene content**. Saving the scene does not write it, it has no undo and no group,
+  and on a server's Home Map it is not saved into the permanent world.
+- Stamps go when the plugin stops, is turned off or reloaded, and at the end of the map. To bring
+  them back, save `sf.stamps()` with [`sf.data`](core.md#saving-data) and call `sf.stamp_place`
+  when the server half starts.
+- There is no placement preview: the prop appears at the player's aim or feet, facing the way
+  they face.
+- Each plugin may hold 32 stamps, and the server 64 from all plugins.
+
+A **file** is the saved prop's own name as the Props panel shows it,
+`<account>-<name>.cfg`: 5 to 63 characters of `A-Z a-z 0-9 _ . -`, ending in `.cfg`, with no `..`.
+A **tag** is the plugin's own label for a stamp, 0 to 24 characters of `a-z`, `0-9` and `_`: who
+carried it, or which source it came from. Count a player's stamps by tag to hold them to a limit.
+
+### `sf.stamp_check(file)`
+
+**Side:** server · **Capability:** `world.stamps` · **Counts as a host call:** yes
+
+Whether that saved prop exists and may be stamped. A saved prop with an NPC in it cannot be.
+
+**Returns:** `true`, or `false, reason`.
+
+**Refusals:** `"none"` when there is no such saved prop, or it cannot be stamped;
+`"unavailable"` on a game without stamps.
+
+**Errors:** *Capability not declared*, *Invalid prop file*.
+
+### `sf.stamp_drop(actor, file, where [, tag])`
+
+**Side:** server · **Capability:** `world.stamps` · **Counts as a host call:** yes
+
+Stamps the prop where that player is, facing the way they face.
+
+| Argument | Type | Rules |
+|---|---|---|
+| `actor` | string | A player's actor handle. Any player: no rank is checked |
+| `file` | string | A saved prop's file, above |
+| `where` | string | `"aim"`: the surface the player is looking at, within 512 units. `"feet"`: where they stand |
+| `tag` | string or nil | Optional, a tag as above |
+
+**Returns:** the stamp's id, an integer from 1 to 2,000,000,000, or `nil, reason`.
+
+**Refusals:**
+
+| Reason | When |
+|---|---|
+| `"none"` | No such player (an NPC or a stale handle), or no such saved prop that can be stamped |
+| `"blocked"` | With `"aim"`, nothing within reach to put it on. The player is dead, a spectator or inside a private copy of an area. Or the prop has a collision box and would stand inside a living player or NPC: so a solid prop cannot be dropped at `"feet"`; use `"aim"` |
+| `"full"` | This plugin holds 32 stamps, or the server 64 |
+| `"unavailable"` | The world could not take every piece (one of the map's limits was reached), or the game has no stamps |
+| `"refused"` | Anything else |
+
+A refusal leaves nothing behind: a stamp is placed whole or not at all.
+
+**Errors:** *Capability not declared*, *Invalid actor handle*, *Invalid prop file*, *Invalid
+stamp place*, *Invalid stamp tag*, *Expected an actor, a prop file, where and an optional tag*
+(more than 4 arguments).
+
+### `sf.stamp_place(file, map, x, y, z, yaw [, tag])`
+
+**Side:** server · **Capability:** `world.stamps` · **Counts as a host call:** yes
+
+Stamps the prop at a known point: for a plugin putting back what it saved.
+
+| Argument | Type | Rules |
+|---|---|---|
+| `file` | string | A saved prop's file, above |
+| `map` | string | A canonical map name, as `sf.beacon_set` takes it; it must be the map now loaded |
+| `x`, `y`, `z` | integers | -131,072 to 131,072. Lua integers: a float such as `2.0` raises |
+| `yaw` | integer | 0 to 359 |
+| `tag` | string or nil | Optional, a tag as above |
+
+**Returns:** the stamp's id, or `nil, reason`.
+
+**Refusals:** `"unavailable"` when `map` is not the loaded map, and otherwise as
+`sf.stamp_drop`: `"none"`, `"blocked"`, `"full"`, `"unavailable"`, `"refused"`.
+
+**Errors:** *Capability not declared*, *Invalid prop file*, *Expected a prop file, map, three
+coordinates, yaw and an optional tag* (not 6 or 7 arguments), *Invalid stamp map*, *Expected
+field item integer*, *Invalid field item integer* (a coordinate or yaw out of range), *Invalid
+stamp tag*.
+
+### `sf.stamp_remove(id)`
+
+**Side:** server · **Capability:** `world.stamps` · **Counts as a host call:** yes
+
+Removes one of this plugin's stamps, with all its pieces.
+
+**Returns:** `true` when it was removed; `false` (alone) when this plugin has no stamp with that
+id.
+
+**Errors:** *Capability not declared*, *Invalid stamp id* (not a Lua integer from 1 to
+2,000,000,000).
+
+### `sf.stamps()`
+
+**Side:** server · **Capability:** `world.stamps` · **Counts as a host call:** yes
+
+This plugin's live stamps, oldest first.
+
+**Returns:** a list of up to 32 tables, `{}` when there are none:
+
+| Field | Type | |
+|---|---|---|
+| `id` | integer | The stamp's id |
+| `file` | string | The saved prop it came from |
+| `tag` | string | Its tag; `""` when it has none |
+| `x`, `y`, `z` | integers | Where it was placed, in whole units |
+| `yaw` | integer | 0 to 359 |
+
+**Errors:** *Capability not declared*.
+
+```lua
+-- server.lua: any player may take a glow rod at the director's spot and plant it elsewhere.
+-- Declares world.use, world.stamps, actor.attach, anim.cast and command.server.
+local FILE, LIMIT = "12-glowrod.cfg", 3          -- a prop a director saved
+local carrying, tags, next_tag = {}, {}, 0
+
+local function tag_of(actor)                     -- this plugin's own label for each player
+    if not tags[actor] then next_tag = next_tag + 1; tags[actor] = "p" .. next_tag end
+    return tags[actor]
+end
+
+sf.command_define("putdown", "", "Put down what you are carrying")
+
+local function count(tag)
+    local n = 0
+    for _, s in ipairs(sf.stamps()) do if s.tag == tag then n = n + 1 end end
+    return n
+end
+
+return {
+    use = function(actor, key)                         -- an "all" use point
+        if key ~= "rods" or carrying[actor] then return end
+        if sf.actor_attach(actor, "StoryForce/glowrod", "rhand,0,0,0,0,0,0") then
+            carrying[actor] = true
+            sf.actor_cast(actor, "emote:hold2", 600000)
+        end
+    end,
+    command = function(actor, line)
+        if line ~= "putdown" or not carrying[actor] then return end
+        local tag = tag_of(actor)
+        if count(tag) >= LIMIT then sf.tell(actor, "You have put down enough.") return end
+        local id, why = sf.stamp_drop(actor, FILE, "aim", tag)
+        if not id then sf.tell(actor, "Not there (" .. why .. ").") return end
+        carrying[actor] = nil
+        sf.actor_detach(actor)
+        sf.actor_cast(actor)
+    end,
+}
+```
+
 ## Points on the map
 
 Capabilities `world.points`, `world.attachments` and `world.observation`, **server**. Used by
@@ -1505,6 +1681,171 @@ when the player is not alive in the world as themselves, or the marker effect ca
 **Errors:** *sf.place_point requires a menu action* outside `action`; *Expected key and optional
 spec*; *Invalid place key*; *Invalid place spec*; *Invalid place beacon*; *Invalid place label*;
 *Invalid place z*; the field errors of `sf.place_model`.
+
+## Game rules
+
+Capability `game.rules`, server. **New in 0.9.1**; no official plugin uses it yet.
+
+A **game rule** is a named whole number the game reads while it runs, with the value the game
+ships with, a lowest and a highest value. The first rules are what every Force power costs at
+each level, and the other Force costs of the game. A plugin with `game.rules` can read them and
+retune them **for everyone on the server**.
+
+- **A rule a plugin moves off its default is that plugin's** until it puts it back. Another
+  plugin that tries to set it is refused `"busy"`. Setting a rule to its default releases it.
+- **Nothing is saved by the game.** Every rule a plugin holds returns to its default when the
+  plugin stops, fails, is turned off or reloaded, and at every map start. To keep your numbers,
+  store them with [`sf.data`](core.md#saving-data) (scope `server`) and set them again when the
+  server half starts.
+- **Players' games follow.** The server sends every retuned rule to each client, so what the
+  player's own game predicts (a saber throw, a saber special, the blink preview) uses the same
+  number.
+- **Not tied to the acting player.** `sf.rule_set` works from any event, so a plugin can restore
+  what it saved as it starts. The operator trusts the package by enabling it. A plugin that takes
+  numbers from a player should ask first whether that player may:
+  [`sf.actor_can(actor, "rules")`](actors-abilities.md#sfactor_canactor-what), with
+  `actor.roster`.
+- **Later versions add rules.** Build a settings window from `sf.rule_list()`, not from names
+  typed into the script.
+- Every change is written to the server's log with the plugin's id, the rule and both values.
+
+A rule's **name** is 1 to 40 characters of `a-z`, `0-9`, `_` and `.`.
+
+### The rules in 0.9.1
+
+| Rule | Default | Range | What it is |
+|---|---|---|---|
+| `force.cost.<power>.<level>` | below | 0 to 1000 | What that power costs to use at level 1 to 5. `<power>` is one of `heal`, `speed`, `push`, `pull`, `mindtrick`, `telekinesis`, `energy`, `valor`, `protect`, `absorb`, `teamheal`, `battlemed`, `block`, `sense`, `saberoffense`, `saberdefense`, `saberthrow`: 85 rules |
+| `force.grip.seize` | 30 | 0 to 1000 | Paid once when a single-target Telekinesis grip takes hold |
+| `force.grip.hold` | 1 | 0 to 100 | Paid every 100 ms that grip is held |
+| `force.protect.upkeep`, `force.protect.upkeep_high` | 1, 2 | 0 to 100 | Protect, every 300 ms, at levels 1 to 3 and at levels 4 and 5 |
+| `force.absorb.upkeep`, `force.absorb.upkeep_high` | 1, 2 | 0 to 100 | Absorb, every 600 ms, at levels 1 to 3 and at levels 4 and 5 |
+| `force.drain.beam` | 5 | 0 to 100 | Every shot of the drain beam (Force Block at levels 3 to 5) |
+| `force.beam.floor` | 25 | 0 to 1000 | Lightning and drain stop, and cannot start, below this much Force |
+| `force.blink` | 50 | 1 to 1000 | One Force Speed blink |
+| `saber.special` | 50 | 1 to 1000 | The stance special attacks |
+| `saber.special_side` | 10 | 1 to 1000 | Cartwheels and side flips |
+| `saber.special_lunge` | 25 | 1 to 1000 | Lunges, back attacks and the kata-style moves |
+
+The default of `force.cost.<power>.<level>`:
+
+| Power | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `heal`, `speed`, `valor` | 50 | 50 | 50 | 50 | 50 |
+| `push`, `pull`, `mindtrick`, `block`, `sense`, `saberthrow` | 20 | 20 | 20 | 20 | 20 |
+| `telekinesis` | 30 | 30 | 60 | 60 | 60 |
+| `energy` | 1 | 1 | 1 | 1 | 1 |
+| `protect`, `absorb` | 50 | 25 | 10 | 10 | 10 |
+| `teamheal`, `battlemed` | 50 | 33 | 25 | 25 | 25 |
+| `saberoffense` | 0 | 0 | 0 | 0 | 0 |
+| `saberdefense` | 2 | 1 | 0 | 0 | 0 |
+
+What to know before changing them:
+
+- **A cost of 0 is free**, and a cost above the player's Force pool makes the power unusable.
+- **Force Jump has no rule.** It pays by how hard it launches, so `force.cost.jump.1` does not
+  exist and `sf.rule_get` answers `"none"` for it.
+- **`energy`, and `block` at levels 3 to 5, are held beams.** `force.cost.energy.<level>` is paid
+  every 50 ms of lightning; the drain pays a fifth of `force.cost.block.<level>` for each hit,
+  plus `force.drain.beam` for each shot.
+- **Telekinesis at levels 1 to 3 never pays its cost rule as a lump.** The rule is the gate (is
+  there enough Force to start), and `force.grip.seize` and `force.grip.hold` are what is spent.
+  Levels 4 and 5, the area hold, pay the cost rule once.
+- **The Focus and Battle Meditation discounts still apply** on top, to the same powers as before.
+- **A player who is not logged in, and every NPC,** has only levels 1 to 3 and pays the rule of
+  that number.
+- **A plugin's own abilities are not covered**: `sf.force_spend` and `sf.ability_on` charge what
+  the plugin passes them.
+- A bot decides whether to try a power from the game's original costs, so with a retuned rule it
+  may try one it cannot afford and be refused.
+
+### `sf.rule_list([prefix])`
+
+**Side:** server · **Capability:** `game.rules` · **Counts as a host call:** yes
+
+Every rule whose name starts with `prefix`, or every rule with no prefix (or `nil`), in the
+game's own order: at most 512.
+
+| Argument | Type | Rules |
+|---|---|---|
+| `prefix` | string or nil | Optional: 1 to 40 characters of `a-z`, `0-9`, `_`, `.`, such as `"force.cost.heal."` |
+
+**Returns:** a list of tables; `{}` when no rule matches or the game has no rules.
+
+| Field | Type | |
+|---|---|---|
+| `name` | string | The rule's name |
+| `value` | integer | What it is now |
+| `default` | integer | What the game ships with |
+| `min`, `max` | integers | The lowest and highest value it takes |
+| `mine` | boolean | `true` when this plugin holds the rule off its default |
+
+**Refusals:** `nil, "refused"` for an answer that breaks the rules above.
+
+**Errors:** *Capability not declared*, *Expected at most a prefix*, *Invalid rule name*.
+
+### `sf.rule_get(name)`
+
+**Side:** server · **Capability:** `game.rules` · **Counts as a host call:** yes
+
+One rule.
+
+**Returns:** four integers, `value, default, min, max`; or `nil, reason`.
+
+**Refusals:** `"none"` when there is no such rule; `"unavailable"` on a game without rules;
+`"refused"`.
+
+**Errors:** *Capability not declared*, *Invalid rule name*.
+
+### `sf.rule_set(name, value)`
+
+**Side:** server · **Capability:** `game.rules` · **Counts as a host call:** yes
+
+Sets a rule for everyone on the server, from now on.
+
+| Argument | Type | Rules |
+|---|---|---|
+| `name` | string | A rule's name |
+| `value` | integer | A Lua integer within the rule's `min` and `max`: a float such as `25.0` raises |
+
+**Returns:** `true`, or `false, reason`. Setting the value a rule already has is `true`.
+
+**Refusals:** `"none"` when there is no such rule; `"range"` when `value` is outside the rule's
+range; `"busy"` when another plugin holds that rule off its default; `"unavailable"` on a game
+without rules.
+
+**Errors:** *Capability not declared*, *Invalid rule name*, *Invalid rule value* (not a Lua
+integer).
+
+### `sf.rule_reset([name])`
+
+**Side:** server · **Capability:** `game.rules` · **Counts as a host call:** yes
+
+Puts one rule this plugin holds back on its default, or, with no name (or `nil`), every rule it
+holds. A rule another plugin holds is not touched.
+
+**Returns:** how many rules changed, an integer; `0` when there was nothing to put back or no
+such rule.
+
+**Errors:** *Capability not declared*, *Expected at most a rule name*, *Invalid rule name*.
+
+```lua
+-- server.lua, with game.rules, actor.roster, command.server and storage.server
+sf.command_define("healcost", "<0-1000>", "Set what Force Heal costs at every level")
+
+return {
+    command = function(actor, line)
+        local n = tonumber(sf.split(line, " ", 2)[2] or "")
+        if not n or n ~= math.floor(n) then return end
+        n = math.floor(n)                           -- a Lua integer: a float would raise
+        if not sf.actor_can(actor, "rules") then sf.tell(actor, "You may not change game rules.") return end
+        for _, rule in ipairs(sf.rule_list("force.cost.heal.")) do
+            local ok, why = sf.rule_set(rule.name, n)
+            if not ok then sf.tell(actor, rule.name .. ": " .. why) end
+        end
+    end,
+}
+```
 
 ## Every event on this page
 

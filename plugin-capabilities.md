@@ -1,6 +1,6 @@
 # Plugin capabilities
 
-Every capability a StoryForce plugin can ask for, as of **StoryForce 0.9**, and which of the
+Every capability a StoryForce plugin can ask for, as of **StoryForce 0.9.1**, and which of the
 official plugins use it.
 
 A plugin's `plugin.manifest` lists what each half may do: `client_capabilities` for the half that
@@ -14,8 +14,10 @@ to that exact list. Calling something the manifest does not declare stops the pl
 the calls and events each capability unlocks, and [plugins](plugins/) holds the Lua of the
 official plugins, to see each capability in use.
 
-There are 48 client capabilities and 53 server capabilities. The official
-plugins use 68 of the 101; the rest are marked *None yet*.
+There are 49 client capabilities and 56 server capabilities. The official
+plugins use 68 of the 105; the rest are marked *None yet*. Four are new in 0.9.1: `players.names`
+on the client, and `actor.attach`, `game.rules` and `world.stamps` on the server. A 0.9 game does
+not know them and refuses a package that declares one.
 
 ## Client capabilities
 
@@ -45,6 +47,7 @@ For `client_capabilities`.
 | `net.server` | Exchange messages with its copy on the server. | **Average Heighterizer**, **Holo Table**, **Instruments**, **My Room**, **Pazaak and Classic Sabacc**, **Tracker**, **Turn Tracker** |
 | `net.service` | Sign you in at the site its package names and send that site what it reads here. The real line names the site. | None yet |
 | `players.nearby` | See who is near you and who you are looking at (names and distances only). | None yet |
+| `players.names` | See who is connected with their character's species, and change the names you are shown for them. | None yet |
 | `presets.exchange` | Import and export small preset files in its own folder. | None yet |
 | `prop.adjust` | Open the in-world prop editor when you choose to adjust a model. | **Instruments** |
 | `scene.clocks` | Read the mission clocks a director shows you, and know when they move. | None yet |
@@ -56,7 +59,7 @@ For `client_capabilities`.
 | `ui.attention` | Flash the game's taskbar button when it is in the background. | **Text Alerts** |
 | `ui.board` | Show a shared tactical board. | **Holo Table** |
 | `ui.callout` | Show large words that fly across your screen. | **Text Alerts** |
-| `ui.command` | Respond to commands you type for it. | **My Room** |
+| `ui.command` | Respond to commands you type for it, and add its own. | **My Room** |
 | `ui.entry` | Add an entry for itself to the ESC menu's tool list. | **My Room**, **Turn Tracker** |
 | `ui.hud` | Show a small line of text on your HUD. | **Tracker** |
 | `ui.hudlayout` | Rearrange and restyle your HUD and console, add its own readouts to them, and open the HUD editor when you choose to. | **Custom HUD** |
@@ -79,6 +82,7 @@ For `server_capabilities`. A plugin with no server half declares none.
 | Capability | What the player is asked to allow | Official plugins using it |
 |---|---|---|
 | `ability.define` | Add Force powers and skills that any player can buy with XP and use. | **Animal Influence and Force Light**, **Instruments** |
+| `actor.attach` | Attach a model to players' and NPCs' bodies, seen by everyone. | None yet |
 | `actor.identity` | Know which character each player is playing, and keep one it relies on from being deleted. | **My Room** |
 | `actor.info` | Read the name, health and Force of players and NPCs, and how far apart they are. | **Animal Influence and Force Light**, **Average Heighterizer**, **Instruments**, **My Room**, **Tracker**, **Turn Tracker** |
 | `actor.roster` | List the players and NPCs on the server, for a director using it. | **Average Heighterizer**, **Tracker**, **Turn Tracker** |
@@ -97,6 +101,7 @@ For `server_capabilities`. A plugin with no server half declares none.
 | `director.show` | Run centred announcements, fades, the slate, the progress clock and dice rolls, for a director using it. | None yet |
 | `fx.attach` | Show glows, lights, effects and sounds on players and NPCs. | **Animal Influence and Force Light**, **Instruments** |
 | `game.events` | Be told on the server when you speak, spawn, die or are downed. | **Instruments** |
+| `game.rules` | Change game rules for everyone on the server, such as what Force powers cost. | None yet |
 | `inventory.field` | Place and recover public scene items in the world, and issue them to players. | **Tracker** |
 | `inventory.items` | Define inventory items that directors can give, and respond when you use one. | **Tracker** |
 | `media.authorize` | Check access to board images. | None yet |
@@ -130,7 +135,8 @@ For `server_capabilities`. A plugin with no server half declares none.
 | `world.markers` | Show markers in the world, to you and to others using it, where a player using it stands or aims. | None yet |
 | `world.observation` | Measure your active item's distance and coarse facing toward a point on the public map. | **Tracker** |
 | `world.points` | Read your position on the public map and place points as a scene director. | **Tracker** |
-| `world.use` | Offer you a Use prompt at points on the public map. | None yet |
+| `world.stamps` | Put props that directors saved into the world, where you or other players stand or aim. | None yet |
+| `world.use` | Offer you, or every player, a Use prompt at points on the public map. | None yet |
 
 ## Rules for combining them
 

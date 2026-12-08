@@ -4,7 +4,7 @@ A StoryForce plugin is a small package of Lua scripts that adds something to the
 a tool, a card table, a shared board. Players and server hosts install the packages they want,
 and each player chooses which ones to run.
 
-This guidance is for **StoryForce 0.9**. It covers enough to write, pack, test, save data and
+This guidance is for **StoryForce 0.9.1**. It covers enough to write, pack, test, save data and
 share a plugin, with a complete example to start from:
 [`examples/hello-world/`](examples/hello-world/). The [reference](reference/) has the rest:
 every call, every event, the window format, option strings, limits and package rules, each with
@@ -258,12 +258,12 @@ A few to start with:
 | `random.secure` | server | `sf.random(n)`: a fair random whole number from 1 to `n` (at most 1,000,000), for dice and shuffles. |
 | `clock.timer` | client | `sf.timer(id, ms)` calls your `timer(id)` event once, after 100 ms to 10 minutes (up to 8 at a time); `sf.timer_cancel(id)`; `sf.now()`; `sf.wall()` for the date and time in UTC. |
 | `ui.hud` | client | `sf.hud(text [, tone])`: one short line (up to 40 characters) on the player's HUD, tone `"plain"`, `"accent"`, `"good"`, `"bad"` or `"muted"`; `sf.hud()` clears it. |
-| `ui.command` | client | A `command(text)` event when the player types or binds `plugin do <id> <text>`. |
+| `ui.command` | client | A `command(text)` event when the player types or binds `plugin do <id> <text>`, and, from 0.9.1, slash commands of its own (`sf.command_define`). |
 | `chat.act` | server | `sf.act(peer, text)`: an action line in chat as that player's character, marked with the plugin's name. Only for the player whose message you are handling. |
 | `config.operator` | server | `sf.config(key)`: a setting the server's operator gives the plugin with `sf_plugin set <id> <key> <value>`. |
 | `storage.local`, `storage.player`, `storage.server` | client, server, server | Saving data: see below. |
 
-StoryForce 0.9 has 101 capabilities, for sounds, keys, chat, the scene's story variables, Force
+StoryForce 0.9.1 has 105 capabilities, for sounds, keys, chat, the scene's story variables, Force
 powers, NPCs, the director's tools and more. [plugin-capabilities.md](../plugin-capabilities.md)
 lists them all, with the words players see for each and the official plugins that use it, and
 the rules for combining them. The [reference](reference/#capabilities-the-calls-and-events-each-one-unlocks)

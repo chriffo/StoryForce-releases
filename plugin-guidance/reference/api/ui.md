@@ -1491,24 +1491,30 @@ Removes one beacon of this plugin, or all of them with no key (or nil).
 
 ## Use points
 
-`world.use`, server; the event arrives in the client half, which must declare `ui.scene` to
-receive it. No official plugin uses it yet.
+`world.use`, server. No official plugin uses it yet.
 
 A use point gives players the game's own prompt, **Press Use to** *verb*, at a point on the map.
-A player sees it when they have a live connection to this plugin, are alive, not a spectator and
-not in a private copy of an area, are within the point's radius of their eye, are looking towards
-it (within about 37 degrees of the centre of the view) and have a clear line to it. When several
-points qualify, the one nearest the centre of the view wins. The prompt is checked ten times a
-second. Each plugin may hold 16 points, and the server 32 from all plugins. Points go when the
-plugin stops.
+A player sees it when they are alive, not a spectator and not in a private copy of an area, are
+within the point's radius of their eye, are looking towards it (within about 37 degrees of the
+centre of the view) and have a clear line to it. When several points qualify, the one nearest the
+centre of the view wins. The prompt is checked ten times a second. Each plugin may hold 16
+points, and the server 32 from all plugins. Points go when the plugin stops.
 
-**Event**
+Each point has an **audience**, which decides who is offered the prompt and where the press goes:
+
+| Audience | Who sees the prompt | The press raises |
+|---|---|---|
+| `"plugin"` (the default) | Players with a live connection to this plugin | `use(key)` in that player's **client** half, which must declare `ui.scene` to receive it |
+| `"all"` (new in 0.9.1) | Every player, with or without the plugin | `use(actor, key)` in the **server** half, with the presser as the acting actor |
+
+**Events**
 
 | Event | Arguments | When |
 |---|---|---|
-| `use(key, detail)` (client) | the point's key; `""` | The player made a fresh Use press while the prompt was on screen and nothing else held the input. It counts as the player's own input: the handler may open a window. |
+| `use(key, detail)` (client) | the point's key; `""` | The player made a fresh Use press at a `"plugin"` point while the prompt was on screen and nothing else held the input. It counts as the player's own input: the handler may open a window. |
+| `use(actor, key)` (server) | the presser's actor handle; the point's key | A player pressed Use at an `"all"` point. The server takes the press only when that point is the prompt it last showed that player and they still qualify for it; at most 2 a second from one player. See [events](../events.md#useactor-key). |
 
-### `sf.use_point_set(key, map, x, y, z, verb [, radius])`
+### `sf.use_point_set(key, map, x, y, z, verb [, radius [, audience]])`
 
 **Side:** server · **Capability:** `world.use` · **Counts as a host call:** yes
 
@@ -1520,22 +1526,38 @@ Creates a use point, or changes the one with this key (players already shown it 
 | `map` | string | A canonical map name (see [Beacons](#beacons)); it must be the map now loaded. |
 | `x`, `y`, `z` | integers | -131,072 to 131,072. Lua integers: a float such as `2.0` raises. |
 | `verb` | string | 1 to 24 characters of `a-z`, `0-9`, space, `'` and `-`, no space at either end. |
-| `radius` | integer | Optional, 32 to 256 units from the eye, a Lua integer. Default 96. |
+| `radius` | integer or nil | Optional, 32 to 256 units from the eye, a Lua integer. Default 96; `nil` is the default too, to reach `audience`. |
+| `audience` | string | Optional, **new in 0.9.1**: `"plugin"` or `"all"` (see the table above). A new point starts as `"plugin"`. Setting a point again without it keeps the audience the point has. |
 
 **Returns:** `true`, or `false, reason`.
 
 **Refusals:** `"unavailable"` when `map` is not the loaded map; `"full"` past 16 for this plugin or
 32 on the server; `"none"`; `"refused"`.
 
-**Errors:** *Expected key, map, three coordinates, verb and an optional radius*; *Invalid beacon
-key*; *Invalid use map*; *Expected field item integer*; *Invalid field item integer* (a coordinate
-or radius out of range); *Invalid use verb*.
+**Errors:** *Expected key, map, three coordinates, verb and an optional radius and audience* (not 6
+to 8 arguments); *Invalid beacon key*; *Invalid use map*; *Expected field item integer*; *Invalid
+field item integer* (a coordinate or radius out of range); *Invalid use verb*; *Invalid use
+audience* (any other word).
+
+On StoryForce 0.9 the call takes 6 or 7 arguments, and an eighth stops the plugin: see
+[What 0.9.1 added](../compatibility.md#what-091-added) for the test.
 
 ```lua
--- server
+-- server: a point for players who run the plugin
 sf.use_point_set("console", map, x, y, z, "read the console")
 -- client (declares ui.scene)
 use = function(key) if key == "console" then sf.scene(console_window()) end end,
+```
+
+```lua
+-- server: a point for every player (0.9.1)
+sf.use_point_set("crate", map, x, y, z, "take a crate", nil, "all")
+
+return {
+    use = function(actor, key)
+        if key == "crate" then give_crate(actor) end
+    end,
+}
 ```
 
 ### `sf.use_point_clear([key])`

@@ -561,7 +561,9 @@ the error shown, except where the table says it is a refusal.
 | `sf.actor_cast(actor, name, ms)` | `name` | `push`, `pull`, `hold`, `heal`, `raise`, `trance`, `reach`, or `emote:` followed by 1 to 24 of `a-z`, `0-9`, `_` | | *Invalid cast*. An emote name the game does not list is the refusal `"unknown"`. |
 | `sf.combat_watch(actor, on [, what])` | `what` | `hurt`, `dealt` | `hurt` | *Invalid watch kind* |
 | `sf.spot_pin(where)`, `sf.npc_place(npc, where)`, `sf.point_capture(peer, where)` | `where` | `here`, `aim` | | *Invalid place* |
-| `sf.actor_can(actor, what)` | `what` | `scene`, `npc`, `fade`, `centersay`, `trigger` | | *Invalid director tool* |
+| `sf.actor_can(actor, what)` | `what` | `scene`, `npc`, `fade`, `centersay`, `trigger`, `rules` (0.9.1) | | *Invalid director tool* |
+| `sf.stamp_drop(actor, file, where [, tag])` | `where` | `aim`, `feet` | | *Invalid stamp place* |
+| `sf.use_point_set(..., audience)` | `audience` | `plugin`, `all` | `plugin` for a new point; unchanged for one set again | *Invalid use audience* |
 | `sf.roster(kind [, from])` | `kind` | `any`, `player`, `npc` | | *Invalid roster kind* |
 | `sf.show_fade(dir [, style])` | `dir` | `in`, `out` | | *Invalid fade direction* |
 | | `style` | 1 to 16 of `a-z` | the default fade | *Invalid fade style*; a style the game does not have is the refusal `"unknown"` |

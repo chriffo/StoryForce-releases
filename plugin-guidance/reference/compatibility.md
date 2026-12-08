@@ -5,6 +5,7 @@ in front of it can do, and how to keep working, or stop clearly, when it cannot.
 
 - [The plugin API version](#the-plugin-api-version)
 - [StoryForce 0.9 is the baseline](#storyforce-09-is-the-baseline)
+- [What 0.9.1 added](#what-091-added)
 - [A call the game does not have](#a-call-the-game-does-not-have)
 - [Feature checks](#feature-checks)
 - [Degrading gracefully](#degrading-gracefully)
@@ -12,7 +13,7 @@ in front of it can do, and how to keep working, or stop clearly, when it cannot.
 
 ## The plugin API version
 
-StoryForce 0.9 provides **plugin API 2**. A package states it in its manifest, with the package
+StoryForce 0.9 and 0.9.1 provide **plugin API 2**. A package states it in its manifest, with the package
 format and the message protocol beside it:
 
 ```
@@ -21,7 +22,7 @@ api=2
 protocol=1
 ```
 
-All three must be exactly these values, or 0.9 refuses the package with *Unsupported package
+All three must be exactly these values, or the game refuses the package with *Unsupported package
 format (this StoryForce reads format=2)*, *Unsupported plugin API (this StoryForce provides
 api=2)* or *Unsupported plugin protocol (this StoryForce speaks protocol=1)*. On a server,
 `sf_plugin info <id>` prints them as `(api 2, protocol 1)`.
@@ -38,9 +39,10 @@ data ([Saving data](../README.md#saving-data)).
 
 ## StoryForce 0.9 is the baseline
 
-This reference describes 0.9. Every call, event, option and feature name documented here exists
-in every 0.9 game, client and server. A plugin that uses only what is documented here never needs
-to check whether a call exists on 0.9.
+This reference describes 0.9 and what 0.9.1 added to it. Every call, event, option and feature
+name documented here exists in every 0.9 game, client and server, except those marked **New in
+0.9.1**, which are gathered under [What 0.9.1 added](#what-091-added). A plugin that uses only
+the rest never needs to check whether a call exists on 0.9.
 
 In 0.9 every `sf` function is present in both halves, whatever the manifest declares. Calling
 one the manifest does not allow stops the plugin with *Capability not declared*. A function only
@@ -50,6 +52,43 @@ capabilities.
 The checks below are for two cases: what depends on the player's own computer even in 0.9 (the
 renderer's passes for view effects, the typing line in the HUD), and what a later StoryForce
 adds, so that a plugin written for a later version can still run on 0.9, or say why it cannot.
+
+## What 0.9.1 added
+
+StoryForce 0.9.1 is still plugin API 2. It added four capabilities, the calls and events below,
+and new forms of three calls that 0.9 already had. Nothing 0.9 offered was removed or changed.
+
+| Added | Half | Capability | 0.9 |
+|---|---|---|---|
+| [Game rules](api/world.md#game-rules): `sf.rule_list`, `sf.rule_get`, `sf.rule_set`, `sf.rule_reset` | server | `game.rules` (new) | The package is refused |
+| [Stamps](api/world.md#stamps): `sf.stamp_check`, `sf.stamp_drop`, `sf.stamp_place`, `sf.stamp_remove`, `sf.stamps` | server | `world.stamps` (new) | The package is refused |
+| [A model on a body](api/actors-abilities.md#actorattach-a-model-on-a-body): `sf.actor_attach`, `sf.actor_detach` | server | `actor.attach` (new) | The package is refused |
+| [Shown names](api/core.md#shown-names): `sf.players`, `sf.player_name_set`, `sf.player_name_clear`, the `players` event | client | `players.names` (new) | The package is refused |
+| [A Use prompt for every player](api/ui.md#use-points): the `audience` argument of `sf.use_point_set`, the server `use` event | server | `world.use` | Eight arguments stop the plugin: *Expected key, map, three coordinates, verb and an optional radius* |
+| [Slash commands from the client half](api/core.md#the-clients-own-verbs-uicommand): `sf.command_define` in a client half | client | `ui.command` | Stops the plugin: *Capability not declared* |
+| `"rules"` as the `what` of [`sf.actor_can`](api/actors-abilities.md#sfactor_canactor-what) | server | `actor.roster` | Stops the plugin: *Invalid director tool* |
+
+**A new capability needs 0.9.1 on that side.** A 0.9 game does not know the four new names, so it
+refuses a package that declares one, before the player is asked anything: the manager shows
+*Invalid API 2 package manifest or role capabilities*. The whole manifest is read by both sides,
+so a package with `game.rules` in its server list is refused by a 0.9 client too. A package that
+must still load on 0.9 cannot declare them.
+
+**The three new forms can be tested for.** They need no new capability, so the same package loads
+on 0.9, and the script asks before using them. Every one of the new functions is absent on 0.9
+and present, in both halves, on 0.9.1, so any of them tells the two apart:
+
+```lua
+local has_091 = sf.players ~= nil      -- true on 0.9.1 and later, in either half
+
+if has_091 then
+    sf.use_point_set("crate", map, x, y, z, "take a crate", 96, "all")
+else
+    sf.use_point_set("crate", map, x, y, z, "take a crate", 96)
+end
+```
+
+Each half answers for its own game: the test in the server half says what the server runs.
 
 ## A call the game does not have
 

@@ -90,9 +90,10 @@ elsewhere.
 
 The server half has no windows. Its equivalent is the **acting actor**: the player on whose
 behalf certain calls act. Only `message` (the sender), the server `command` (the player who typed
-it), `answer` (the player who chose or dismissed) and some `npc_spawned` events (the director who
-spawned the NPC) have one. For the last three the game checks, when the event is delivered, that
-the same player is still connected. Every other server event has none.
+it), `answer` (the player who chose or dismissed), some `npc_spawned` events (the director who
+spawned the NPC) and the server `use` (the player who pressed) have one. For the last four the
+game checks, when the event is delivered, that the same player is still connected. Every other
+server event has none.
 
 ## Client events
 
@@ -106,7 +107,7 @@ the same player is still connected. Every other server event has none.
 | [`migrate`](#migratefrom-to) | `from`, `to` | `storage.local` | The manifest's `data_version` changed. |
 | [`timer`](#timerid) | `id` | `clock.timer` | A timer set with `sf.timer` fell due. |
 | [`key`](#keyname-state) | `name`, `state` | `ui.keys` | The player pressed or released a key over its window. |
-| [`command`](#commandtext) | `text` | `ui.command` | The player ran `plugin do <id> <text>`. |
+| [`command`](#commandtext) | `text` | `ui.command` | The player ran `plugin do <id> <text>`, or typed one of its own verbs. |
 | [`chat`](#chattext-detail) | `text`, `detail` | `chat.read` | A chat line is about to enter the chat box. |
 | [`chat_click`](#chat_clicktext-detail) | `text`, `detail` | `chat.read` | The player clicked a chat line in pick mode. |
 | [`self_spawn`](#self_spawn) | none | `self.state` | The player spawned. |
@@ -118,6 +119,7 @@ the same player is still connected. Every other server event has none.
 | [`notice`](#noticetext-detail) | `text`, `detail` | `chat.notices` | A centred notice appeared. |
 | [`clock`](#clockid-detail) | `id`, `detail` | `scene.clocks` | A director's mission clock changed. |
 | [`focus`](#focusstate) | `state` | `self.focus` | The game window's focus changed, and once at start. |
+| [`players`](#players) | none | `players.names` | Who is connected, or what one of them is called, changed. New in 0.9.1. |
 | [`text`](#textid-text) | `id`, `text` | `ui.input` | The player submitted an `sf.input` dialog. |
 | [`text_cancel`](#text_cancelid) | `id` | `ui.input` | The player cancelled it. |
 | [`emote_pick`](#emote_pickid-name) | `id`, `name` | `ui.input` | The player chose an emote in `sf.emote_pick`. |
@@ -136,7 +138,7 @@ the same player is still connected. Every other server event has none.
 | [`chart_ready`](#chart_readymap) | `map` | `map.layout` | The chart on its board has been scanned. |
 | [`place`](#placekey-detail) | `key`, `detail` | `ui.scene` | The player placed something in the placement editor. |
 | [`place_cancel`](#place_cancelkey) | `key` | `ui.scene` | The placement editor closed without placing. |
-| [`use`](#usekey) | `key` | `ui.scene` | The player pressed Use at one of its use points. |
+| [`use`](#usekey) | `key` | `ui.scene` | The player pressed Use at one of its use points (a point for the plugin's own players). |
 | [`canvas`](#canvaskind-detail) | `kind`, `detail` | `ui.board` | The player made a gesture on its board. |
 | [`capture`](#captureticket-result) | `ticket`, `result` | `capture.clean` | A clean screenshot finished. |
 | [`import`](#importdata) | `data` | `presets.exchange` | The player picked a preset file to import. |
@@ -319,11 +321,12 @@ The player pressed or released a key while the plugin's scene was on screen.
 
 **Half:** client · **Capability:** `ui.command` · **Time limit:** 250 ms · **Own input:** yes
 
-The player typed or bound `plugin do <id> <text>`.
+The player typed or bound `plugin do <id> <text>`, or, from 0.9.1, typed `/<verb>` for a verb the
+client half defined with [`sf.command_define`](api/core.md#the-clients-own-verbs-uicommand).
 
 | Argument | Type | Contents |
 |---|---|---|
-| `text` | string | Everything after the id, the words joined by single spaces, cut to 256 bytes, trimmed. Printable ASCII only (anything else becomes a space). May be `""`. |
+| `text` | string | Everything after the id, the words joined by single spaces, cut to 256 bytes, trimmed. Printable ASCII only (anything else becomes a space). May be `""`. For one of the plugin's own verbs: the verb in lower case, then a space and what followed it, if anything. |
 
 - It may open a window. It is not `action`: the action-only calls raise.
 - A plugin without `ui.command` does not receive it; the player sees *does not take commands*.
@@ -511,6 +514,16 @@ The game window's focus changed.
 - A state must hold for 250 ms before it is reported, so a quick Alt+Tab does not send two.
 - Also sent once to every new run of the client half, on its first frame.
 - Never the same state twice in a row.
+
+### `players()`
+
+**Half:** client · **Capability:** `players.names` · **Time limit:** 250 ms · **Own input:** no ·
+**New in 0.9.1**
+
+What [`sf.players`](api/core.md#sfplayers) returns has changed: someone joined or left, switched
+character, was renamed, or changed species. It carries nothing; call `sf.players()` for the list.
+
+- At most once a frame, however many changes there were.
 
 ### `text(id, text)`
 
@@ -714,7 +727,9 @@ on screen.
 | `key` | string | The point's key, as the server half gave it to `sf.use_point_set`: 1 to 24 of `a-z`, `0-9`, `_`. |
 
 It may open the window, as `open` and `action` can. It is not `action`: the action-only calls
-raise. Sent only while the client half has a live session with its server half.
+raise. Sent only while the client half has a live session with its server half. A press at a
+point set for `"all"` players does not raise it: that press goes to the server half as
+[`use(actor, key)`](#useactor-key).
 
 ### `canvas(kind, detail)`
 
@@ -907,6 +922,7 @@ other functions take both as they arrive.
 | [`actor_gone`](#actor_goneactor) | `actor` | `actor.identity` | A player disconnected. |
 | [`character_deleted`](#character_deleted_-character) | `""`, `character` | `actor.identity` | A character was deleted. |
 | [`answer`](#answeractor-detail) | `actor`, `detail` | `ui.ask` | A player answered or dismissed `sf.ask`. |
+| [`use`](#useactor-key) | `actor`, `key` | `world.use` | A player pressed Use at one of its points for every player. New in 0.9.1. |
 | [`display`](#displayhandle-reason) | `handle`, `reason` | `world.display` | A display it held was lost. |
 | [`item_change`](#item_changepeer-id) | `peer`, `id` | `inventory.items` or `inventory.field` | A player's state of one of its items changed. |
 | [`field_give`](#field_givepeer-id) | `peer`, `id` | `inventory.field` | A director gave a player one of its field items. |
@@ -1357,6 +1373,25 @@ A player answered the list opened with `sf.ask`, or it closed.
   replaces it, or when the server half stops.
 - An `sf.ask` to the same player made while handling their `answer` (a follow-up question) is not
   rate-limited.
+
+### `use(actor, key)`
+
+**Half:** server · **Capability:** `world.use` · **Time limit:** 50 ms · **Acting actor:** the player who pressed · **New in 0.9.1**
+
+A player pressed Use at a point this plugin set with the audience `"all"`
+([`sf.use_point_set`](api/ui.md#sfuse_point_setkey-map-x-y-z-verb--radius--audience)). The player
+need not have the plugin.
+
+| Argument | Type | Contents |
+|---|---|---|
+| `actor` | string | The actor handle of the player who pressed. |
+| `key` | string | The point's key: 1 to 24 of `a-z`, `0-9`, `_`. |
+
+- The press counts only when that point is the prompt the server last showed that player, and
+  they still qualify for it at that moment (in range, facing it, with a clear line to it).
+- At most 2 presses a second from one player; more are dropped.
+- A point with the default audience, `"plugin"`, never raises it: its press goes to the presser's
+  client half as [`use(key)`](#usekey).
 
 ### `display(handle, reason)`
 

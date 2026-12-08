@@ -285,9 +285,15 @@ you. Use `sf.clean(text, max)` to make any text into safe Scene text first.
 | Marker time | 1 to 3600 seconds (default 300) | server | Stops: *Invalid marker seconds* |
 | Beacons (`sf.beacon_set`) | 16 per plugin, 16 on the server | server | `"full"` |
 | Use points (`sf.use_point_set`) | 16 per plugin, 32 on the server; radius 32 to 256 (default 96) | server | `"full"` |
+| Use presses at an `"all"` point | 2 a second per player | server | dropped |
+| Stamps (`sf.stamp_drop`, `sf.stamp_place`) | 32 per plugin, 64 on the server; a saved prop of up to 32 pieces; an `"aim"` drop reaches 512 units | server | `"full"` |
+| Attached models (`sf.actor_attach`) | one per actor per plugin; 12 attachments on one body and 128 on the server, the game's own included | server | `"full"` |
+| Game rules (`sf.rule_list`) | 512 rows; a rule name is 1 to 40 characters; values within ±1,000,000 | server | dropped |
+| Shown names (`sf.player_name_set`) | 64 on one client, all plugins together; 1 to 63 bytes each | client | `"full"` |
+| Players in `sf.players` | 32 | client | dropped |
 | Attached effects (`sf.fx_attach`) | 64 on the server, 32 per plugin, 4 per actor per plugin; a moving effect is one, whatever its orb count | server | `"full"` |
 | Abilities (`sf.ability_define`) | 8 per plugin, 32 on the server; 1 to 5 levels each | server | `"full"` |
-| Commands (`sf.command_define`) | 4 verbs per plugin | server | `"full"` |
+| Commands (`sf.command_define`) | 4 verbs per plugin, in each half | both | `"full"` |
 | Inventory items (`sf.item_define`, `sf.field_define`) | 8 per plugin, 32 on the server | server | `"full"` |
 | Combat watches (`sf.combat_watch`) | 32 actors per plugin | server | `"full"` |
 | Operator settings | 32 keys per plugin | server | set by the operator, who is told |

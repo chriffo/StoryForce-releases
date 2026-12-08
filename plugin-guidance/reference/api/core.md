@@ -1,6 +1,6 @@
 # Core calls: messages, time, data, text, the player and the map
 
-The exact reference for the everyday `sf` calls of StoryForce 0.9: every argument, return value,
+The exact reference for the everyday `sf` calls of StoryForce 0.9.1: every argument, return value,
 refusal reason, event and limit. Read [the guide](../../README.md) first; this page assumes it.
 
 ## Contents
@@ -15,6 +15,7 @@ refusal reason, event and limit. Read [the guide](../../README.md) first; this p
 - [Dialogs and files](#dialogs-and-files): `ui.input`, `presets.exchange`, `file.pick`, `capture.clean`
 - [Saving data](#saving-data): `storage.local`, `storage.player`, `storage.server`
 - [The player](#the-player): `self.state`, `players.nearby`, `player.identity`, `player.origin`, `player.near`
+- [Shown names](#shown-names): `players.names`
 - [The map](#the-map): `map.info`, `self.view`, `map.layout`, `self.position`, `map.catalog`, `map.file`
 - [Unique ids](#unique-ids): `net.service`
 
@@ -431,13 +432,16 @@ server keeps them; `{}` when there are none.
 
 `command.server` (server) adds slash commands that any player on the server can type; Average
 Heighterizer, My Room and Turn Tracker use it. `ui.command` (client) lets the player send their
-own client half a command; My Room uses it.
+own client half a command; My Room uses it. From 0.9.1 a client half with `ui.command` can also
+add slash commands, for its own player only: see
+[The client's own verbs](#the-clients-own-verbs-uicommand).
 
 ### `sf.command_define(verb, usage, help)`
 
-**Side:** server · **Capability:** `command.server` · **Counts as a host call:** yes
+**Side:** server (`command.server`); from 0.9.1 also client (`ui.command`, described
+[below](#the-clients-own-verbs-uicommand)) · **Counts as a host call:** yes
 
-Adds the slash command `/<verb>` for every player on the server. Players see it, with its usage
+In a server half, adds the slash command `/<verb>` for every player on the server. Players see it, with its usage
 and help, under the plugin in `/serverplugins`. **Only while the script's top level runs**: call
 it before `return { ... }`, never from an event.
 
@@ -499,9 +503,47 @@ departed player).
 
 **Errors:** *Capability not declared*, *Invalid actor handle*.
 
+### The client's own verbs (`ui.command`)
+
+**New in 0.9.1.** A client half that declares `ui.command` may call
+`sf.command_define(verb, usage, help)` too, with the same arguments, the same limit of 4 verbs
+and the same rule that it works only while the script's top level runs. The player who runs the
+plugin can then type `/<verb> <args>`, and the client half receives the
+[`command`](#the-client-command-event-uicommand) event with the text `"<verb> <args>"`, exactly as
+if they had typed `plugin do <id> <verb> <args>`.
+
+- **The verb is the last thing tried.** What the player types goes to the server as usual. Only
+  when the server knows no such command, neither one of the game's nor a server plugin's verb,
+  is the word offered to client plugins. So a client verb can never take over a game or server
+  command, and it works only while connected to a server.
+- The verb reaches the plugin in lower case, whatever case the player typed. What followed it is
+  cut to fit 256 bytes with the verb; bytes outside printable ASCII become spaces.
+- When no running client plugin has the word, the player sees *Unknown command*, as before.
+
+**Returns:** `true`, or `false, reason`.
+
+**Refusals:** `"taken"` when this plugin, or another client plugin in this game, already has the
+verb; `"full"` past 4 verbs; `"unavailable"` on a game without client verbs.
+
+**Errors:** as on the server. On StoryForce 0.9 a client half cannot call it at all (*Capability
+not declared*): see [What 0.9.1 added](../compatibility.md#what-091-added).
+
+```lua
+-- client.lua, with ui.command
+if sf.players then                         -- 0.9.1 or later
+    sf.command_define("met", "", "Remember the character you are looking at")
+end
+
+return {
+    command = function(text)
+        if text == "met" then remember_target() end
+    end,
+}
+```
+
 ### The client `command` event (`ui.command`)
 
-`ui.command` has no function. The player types, or binds to a key, `plugin do <plugin id> <text>`
+Apart from `sf.command_define` in a client half (above), `ui.command` has no function. The player types, or binds to a key, `plugin do <plugin id> <text>`
 in their console, and the client half receives `command(text, "")`:
 
 | | |
@@ -1150,6 +1192,123 @@ using Mind Trick on this player, spectators, and NPCs without a name. A piloted 
 pilot once.
 
 **Errors:** *Capability not declared*, *Invalid range*.
+
+## Shown names
+
+`players.names`, client. **New in 0.9.1**; no official plugin uses it yet.
+
+A client half can list who is connected and replace **the name its own player is shown** for
+another player's character. Nothing is sent to the server and nobody else sees the change: it is
+how this one player's game presents the others, for example a stranger shown as their species
+until the two characters have met.
+
+**Where a shown name appears.** Wherever the game draws or prints that player's name on this
+client: under the crosshair and over the head, the scoreboard, the radar, the team and spectator
+overlays, the HUD, Force Sense, the kill line, what `sf.target` and `sf.nearby` return, and the
+speaker of every chat line in both the chat box and the console.
+
+- Lines already in the chat box are corrected when a shown name is set, changed or cleared, for
+  lines whose speaker the game knows. Comlink broadcast lines are left as they were, and so is
+  what the console has already printed.
+- A Mind Trick disguise still wins in the chat box and over the head; the shown name replaces the
+  real name underneath.
+- **Not covered:** the menus' own player lists, NPC names, and lines the server prints that are
+  not chat (such as the answers to commands that list players). It is a presentation on the
+  player's own computer, not a secret: a player without the plugin sees real names.
+- The local player's own name is never replaced.
+
+**How long it lasts.** A shown name follows the character: across reconnects, a change of slot
+and a rename, and it can be set before that character joins. Shown names end when the plugin
+stops or is turned off, and with the game session (a map change, a video restart). To keep them,
+save what you know with [`sf.data`](#saving-data) and set them again on `players`.
+
+**Event**
+
+| Event | When |
+|---|---|
+| `players("", "")` | The list changed: someone joined or left, switched character, was renamed or changed species. At most once a frame. It carries nothing: call `sf.players()` |
+
+### `sf.players()`
+
+**Side:** client · **Capability:** `players.names` · **Counts as a host call:** yes
+
+Every **other** connected player, in the server's slot order: at most 32.
+
+**Returns:** a list of tables; `{}` when nobody else is connected. `{}, "unavailable"` (two
+values) when the game has no list.
+
+| Field | Type | |
+|---|---|---|
+| `character` | integer | The character's stable number, the same one `sf.actor_key(actor).character` gives a server half, so the two halves can name a character to each other. `0` for a player with no character loaded, who cannot be given a shown name |
+| `account` | integer | The account's number, as `sf.actor_key` gives it. `0` exactly when `character` is `0` |
+| `name` | string | The real name **with its colour codes**, 1 to 63 bytes |
+| `plain` | string | The same without colour codes; may be `""` |
+| `species` | string | The character's species as its player wrote it; `""` when unset |
+| `shown` | string | What this player is shown for them now: the real name, or the shown name a plugin set |
+| `key` | string | The speaker key `sf.target`, `sf.nearby` and a chat line's details give for this player, so a crosshair target or a chat line can be matched to a character |
+
+**Errors:** *Capability not declared*.
+
+### `sf.player_name_set(character, text)`
+
+**Side:** client · **Capability:** `players.names` · **Counts as a host call:** yes
+
+From now on this game shows `text` wherever it would show that character's name.
+
+| Argument | Type | Rules |
+|---|---|---|
+| `character` | integer | A character number from `sf.players()`, 1 to 2,147,483,647. The character need not be connected |
+| `text` | string | 1 to 63 bytes of printable ASCII (32 to 126) without `"`. Colour codes are allowed, so a mask can keep the real name's colours |
+
+**Returns:** `true`, or `false, reason`. Setting the text a character already has is `true` and
+changes nothing.
+
+**Refusals:** `"full"` when 64 shown names are set on this client, all plugins together; `"busy"`
+when another plugin named that character first; `"unavailable"` on a game without shown names.
+
+**Errors:** *Capability not declared*, *Invalid character*, *Invalid player name*.
+
+### `sf.player_name_clear([character])`
+
+**Side:** client · **Capability:** `players.names` · **Counts as a host call:** yes
+
+Drops the shown name this plugin set for one character, or, with no argument (or `nil`), every
+one it set. The real names come back.
+
+**Returns:** how many were dropped, an integer; `0` when there was none.
+
+**Errors:** *Capability not declared*, *Expected at most a character*, *Invalid character*.
+
+```lua
+-- client.lua: strangers are shown as their species until met
+local met = {}
+
+local function mask(row)
+    local species = row.species ~= "" and row.species or "Stranger"
+    return species .. " - ????"
+end
+
+return {
+    players = function()
+        for _, row in ipairs(sf.players()) do
+            if row.character > 0 and not met[row.character] then
+                sf.player_name_set(row.character, mask(row))
+            end
+        end
+    end,
+    command = function(text)                    -- "/met", defined with sf.command_define
+        if text ~= "met" then return end
+        local seen = sf.target()                -- needs players.nearby
+        if not seen then return end
+        for _, row in ipairs(sf.players()) do
+            if row.key == seen.key and row.character > 0 then
+                met[row.character] = true
+                sf.player_name_clear(row.character)
+            end
+        end
+    end,
+}
+```
 
 ### `sf.player_info(peer)`
 
